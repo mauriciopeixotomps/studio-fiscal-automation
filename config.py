@@ -38,14 +38,13 @@ CLOSERS = [
     },
     {
         # Entrou em 16/11/2026, novo closer de Outbound (usuário Pipedrive
-        # criado no mesmo dia). Ainda sem foto de perfil no Pipedrive
-        # (icon_url vazio) — None aqui cai no fallback de avatar genérico do
-        # template (onerror do <img>, dashboard_template.html); trocar pela
-        # URL real assim que ele configurar uma foto lá.
+        # criado no mesmo dia). Configurou foto de perfil no Pipedrive em
+        # 07/12/2026 — antes disso ficava None, caindo no fallback de avatar
+        # genérico do template (onerror do <img>, dashboard_template.html).
         'id': 27575273,
         'nome': 'João Pedro Severo',
         'email': 'joao.severo@grupostudio.com.br',
-        'foto': None,
+        'foto': 'https://usericons.pipedrive.com/profile_120x120_27575273_2f5a2da7edd2aa6e731abc246ec6c9a5.jpg',
         'apelidos_planilha': {'joão', 'joao', 'joão severo', 'joao severo', 'severo'},
     },
     {
@@ -76,12 +75,8 @@ AGENDADORES = [
         'nome': 'Jonatans Junior',
         'email': 'jonatans.junior@grupostudio.com.br',
     },
-    {
-        # Entrou em 03/11/2026, no lugar de Leonardo Soares (saiu).
-        'id': 27556903,
-        'nome': 'Jailson Ribas',
-        'email': 'jailson.ribas@grupostudio.com.br',
-    },
+    # Jailson Ribas (id 27556903) entrou em 03/11/2026 no lugar de Leonardo
+    # Soares, mas trabalhou só 1 dia e saiu do time — removido em 07/12/2026.
 ]
 AGENDADOR_IDS = [a['id'] for a in AGENDADORES]
 
@@ -216,6 +211,16 @@ CF_UTM_TERM = '1f0cdcf753543bcca8b7a39baf0805c12db7f3bb'  # criativo (UTM term);
 # closers (SDR/Qualificadora inclusos) — diferente do "Negócios iniciados" por closer
 # no Relatório, que continua sendo CC1 realizada OU adicionado já com o closer como dono.
 LABEL_STUDIO_FISCAL = '97'
+
+# ============= META TREINAMENTO DE DEZEMBRO (Porto Alegre) =============
+# Meta do time (27/11/2026): cada closer traz 5 parceiros para o treinamento de
+# franqueados de dezembro em Porto Alegre (parceria cobrando só o treinamento,
+# R$ 800). O closer marca o negócio com a etiqueta "Treinamento Dez" (id 179,
+# criada em 27/11/2026) quando o parceiro confirma presença; o placar no topo do
+# painel e o resumo das 19h contam essa etiqueta, em qualquer funil.
+LABEL_TREINAMENTO_DEZ = '179'
+META_TREINAMENTO_DEZ_POR_CLOSER = 5
+TREINAMENTO_DEZ_ATIVO_ATE = '2026-12-18'  # treinamento de 14 a 18/12  # depois disso o placar some do painel
 
 # ============= NEGÓCIOS EXCLUÍDOS =============
 # deal_id que aparece com um dos 4 closers como "owner" no Pipedrive, mas que o time

@@ -233,6 +233,12 @@ LABEL_STUDIO_FISCAL = '97'
 LABEL_TREINAMENTO_DEZ = '179'
 META_TREINAMENTO_DEZ_POR_CLOSER = 5
 TREINAMENTO_DEZ_ATIVO_ATE = '2026-12-18'  # treinamento de 14 a 18/12  # depois disso o placar some do painel
+# Jonatans Junior entrou em CLOSERS em 07/12/2026 (fechamentos dele agora contam
+# nos números gerais), mas continua fora da meta do Treinamento Dez — o que ele
+# traz é "bônus", não meta oficial dele (ele é SDR, não tem a mesma cobrança dos
+# outros 4 closers). Se outro closer futuramente também não tiver essa meta,
+# acrescenta o id aqui.
+TREINAMENTO_DEZ_SEM_META = {24560514}
 
 # ============= NEGÓCIOS EXCLUÍDOS =============
 # deal_id que aparece com um dos 4 closers como "owner" no Pipedrive, mas que o time

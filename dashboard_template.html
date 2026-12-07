@@ -65,6 +65,22 @@
   .meta-num { font-size: 36px; font-weight: 700; }
   .meta-num span { font-size: 18px; color: var(--text-dim); font-weight: 400; }
   .progress-track { flex: 1; min-width: 160px; height: 14px; background: var(--card-hi); border-radius: 8px; overflow: hidden; }
+  /* Placar Treinamento de Dezembro (27/11/2026) */
+  .trein-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+  .trein-item { background: var(--card-hi); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .trein-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .trein-head img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+  .trein-nome { font-weight: 600; font-size: 14px; }
+  .trein-num { font-size: 26px; font-weight: 700; margin-left: auto; white-space: nowrap; }
+  .trein-nome { min-width: 0; }
+  .trein-num span { font-size: 14px; color: var(--text-dim); font-weight: 400; }
+  .trein-dots { display: flex; gap: 6px; margin: 6px 0 8px; }
+  .trein-dot { flex: 1; height: 10px; border-radius: 5px; background: var(--card); border: 1px solid var(--border); }
+  .trein-dot.on { background: var(--accent); border-color: var(--accent); }
+  .trein-dot.won { background: var(--green); border-color: var(--green); }
+  .trein-list { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+  .trein-total { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .trein-total .val { font-size: 30px; font-weight: 700; }
   .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent-dark), var(--accent)); border-radius: 8px; transition: width .4s; }
   .meta-pace { color: var(--text-dim); font-size: 13px; }
   .meta-status { font-size: 12px; margin-top: 6px; font-weight: 400; color: var(--text-dim); }
@@ -431,6 +447,7 @@
     </div>
   </header>
 
+  <div id="treinamento-container"></div>
   <div id="geral-container"></div>
   <div id="funis-container"></div>
 </div>
@@ -2077,6 +2094,54 @@ renderAgendadores(D.agendadores, false);
 // uma página single-funil, como outbound.html/rebarba.html, tem só 1 — o
 // cabeçalho colorido só aparece quando há mais de um funil na página) =====
 const _funisMulti = D.funis.length > 1;
+// ===== Placar Treinamento de Dezembro (27/11/2026) — meta: cada closer traz 5
+// parceiros; conta negócio com a etiqueta "Treinamento Dez" (ver
+// _placar_treinamento_dez em build_dashboard.py). Só no painel unificado. =====
+(function renderTreinamentoDez() {
+  const T = D.treinamento_dez;
+  if (!T || !_funisMulti) return;
+  const esc = v => String(v ?? '').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  const pctTot = Math.min(100, Math.round(100 * T.total / (T.meta_total || 1)));
+  const itens = T.closers.map(c => {
+    const temMeta = c.tem_meta !== false;
+    const dots = temMeta ? Array.from({length: T.meta_por_closer}, (_, i) =>
+      `<div class="trein-dot ${i < c.ganhos ? 'won' : (i < c.total ? 'on' : '')}"></div>`).join('') : '';
+    const lista = c.negocios.length
+      ? c.negocios.map(n => `• ${esc(n.titulo)}${n.status === 'won' ? ' ✓' : ''}${n.desde === T.hoje ? ' <b style="color:var(--accent)">novo</b>' : ''}`).join('<br>')
+      : 'Nenhum parceiro confirmado ainda';
+    const num = temMeta
+      ? `<span class="trein-num" style="color:${c.total >= T.meta_por_closer ? 'var(--green)' : (c.total ? 'var(--accent)' : 'var(--red)')}">${c.total}<span> / ${T.meta_por_closer}</span></span>`
+      : `<span class="trein-num" style="color:var(--accent)">${c.total} <span style="font-size:11px;color:var(--text-dim)">bônus</span></span>`;
+    return `<div class="trein-item">
+      <div class="trein-head">
+        <img src="${esc(c.foto || '')}" alt="" onerror="this.style.visibility='hidden'">
+        <span class="trein-nome">${esc(c.nome)}</span>
+        ${num}
+      </div>
+      <div class="trein-dots">${dots}</div>
+      <div class="trein-list">${lista}</div>
+    </div>`;
+  }).join('');
+  const bonusLine = T.bonus_total ? `<div style="color:var(--text-dim);font-size:13px">+${T.bonus_total} bônus (fora da meta oficial)</div>` : '';
+  document.getElementById('treinamento-container').innerHTML = `
+<section class="funil-section">
+  <div class="funil-section-header" style="border-left-color:var(--accent)">
+    <span class="funil-dot" style="background:var(--accent)"></span>
+    <span class="funil-titulo">Treinamento de Dezembro</span>
+    <span class="funil-badge">meta: ${T.meta_por_closer} parceiros por closer</span>
+  </div>
+  <div class="card">
+    <h2>Parceiros confirmados <span class="hint">— negócios com a etiqueta "Treinamento Dez" no Pipedrive, em qualquer funil (perdidos não contam). Verde = já Ganho.</span></h2>
+    <div class="trein-total">
+      <div class="val">${T.total} <span style="font-size:16px;color:var(--text-dim);font-weight:400">/ ${T.meta_total}</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctTot}%"></div></div>
+      <div style="color:var(--text-dim);font-size:13px">${pctTot}% da meta do time</div>
+      ${bonusLine}
+    </div>
+    <div class="trein-grid">${itens}</div>
+  </div>
+</section>`;
+})();
 if (_funisMulti) {
   // D.funis[0] é o Inbound — seu scoreboard/previsao já somam TODOS os funis
   // (ver scoreboard_pipeline_ids/previsao_todos_funis em build_dashboard.py),

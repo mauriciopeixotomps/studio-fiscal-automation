@@ -1045,6 +1045,7 @@ def _placar_treinamento_dez():
         json.dump(vistos, f, ensure_ascii=False, indent=1)
 
     meta = config.META_TREINAMENTO_DEZ_POR_CLOSER
+    closers_com_meta = [c for c in config.CLOSERS if c['id'] not in config.TREINAMENTO_DEZ_SEM_META]
     linhas = []
     for c in config.CLOSERS:
         dc = marcados[marcados['closer_id'] == c['id']]
@@ -1056,15 +1057,24 @@ def _placar_treinamento_dez():
         negocios.sort(key=lambda n: n['desde'] or '')
         linhas.append({
             'nome': c['nome'], 'foto': c.get('foto'),
+            # tem_meta=False (ex: Jonatans, SDR) — o que ele traz conta no total
+            # geral como bônus, mas não tem meta pessoal de 5 nem entra no
+            # meta_total abaixo.
+            'tem_meta': c['id'] not in config.TREINAMENTO_DEZ_SEM_META,
             'total': len(dc),
             'ganhos': int((dc['status'] == 'won').sum()),
             'novos_hoje': sum(1 for n in negocios if n['desde'] == hoje),
             'negocios': negocios,
         })
+    ids_com_meta = {c['id'] for c in closers_com_meta}
+    total_com_meta = int(marcados['closer_id'].isin(ids_com_meta).sum())
     return {
         'meta_por_closer': meta,
-        'meta_total': meta * len(config.CLOSERS),
-        'total': int(len(marcados)),
+        'meta_total': meta * len(closers_com_meta),
+        # 'total' = só quem tem meta (base da barra de progresso); 'bonus_total'
+        # = o resto (ex: Jonatans), fora da conta oficial mas ainda mostrado.
+        'total': total_com_meta,
+        'bonus_total': int(len(marcados)) - total_com_meta,
         'hoje': hoje,
         'closers': linhas,
     }

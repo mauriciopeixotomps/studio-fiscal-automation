@@ -61,6 +61,18 @@ CLOSERS = [
         'foto': 'https://usericons.pipedrive.com/profile_120x120_25500365_d2313a12bf3bfa0b46a219c8371cb14e.jpg',
         'apelidos_planilha': {'luciana', 'luciana issler', 'luciana krewer issler'},
     },
+    {
+        # Acumula as duas funções desde sempre: agendador (ver AGENDADORES
+        # abaixo) E closer do funil Rebarba (reativação) — achado 07/12/2026
+        # quando um contrato de parceria fechado por ele (dono no Pipedrive)
+        # não aparecia em nenhum "Contratos fechados" do painel, porque até
+        # então só estava na lista de AGENDADORES, nunca em CLOSERS.
+        'id': 24560514,
+        'nome': 'Jonatans Junior',
+        'email': 'jonatans.junior@grupostudio.com.br',
+        'foto': 'https://usericons.pipedrive.com/profile_120x120_24560514_fa51b2dfd5e321ced50ab6857beeba69.jpg',
+        'apelidos_planilha': {'jonatans', 'jonatans junior'},
+    },
 ]
 CLOSER_IDS = [c['id'] for c in CLOSERS]
 

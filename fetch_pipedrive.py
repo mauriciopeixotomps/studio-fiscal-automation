@@ -468,6 +468,9 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
                 # Confiança automaticamente (>80% Quente, 50-80% Morno, <=50% Frio;
                 # pedido do time, 08/10/2026).
                 'probability': d.get('probability'),
+                # Etiquetas (ids separados por vírgula) — placar do Treinamento de
+                # Dezembro (config.LABEL_TREINAMENTO_DEZ, 27/11/2026).
+                'label': str(d.get('label')) if d.get('label') is not None else None,
             })
 
 # Negócios Ganhos manualmente por quem não é um dos 4 closers (ver comentário de
@@ -496,6 +499,7 @@ for _deal_id in config.DEALS_GANHO_MANUAL:
             'pessoa_nome': pessoa.get('name') if isinstance(pessoa, dict) else None,
             'stage_id': d.get('stage_id'),
             'probability': d.get('probability'),
+            'label': str(d.get('label')) if d.get('label') is not None else None,
         })
         print(f'   + deal Ganho manual incluído: {d.get("id")} ({d.get("title")})')
 

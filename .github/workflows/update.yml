@@ -6,6 +6,9 @@ on:
   # várias horas, especialmente com gatilhos frequentes (a cada 30 min).
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -35,3 +38,12 @@ jobs:
 
       - name: Build + deploy
         run: bash deploy.sh "Auto-update $(date '+%d/%m %H:%M UTC')"
+
+      - name: Commita metas_AAAA_MM.json se o build_dashboard.py criou um novo (virada do mês)
+        run: |
+          if [ -n "$(git status --porcelain -- 'metas_*.json')" ]; then
+            git add metas_*.json
+            git -c user.name="Dashboard Bot" -c user.email="dashboard-bot@users.noreply.github.com" \
+              commit -m "Gera metas do mês automaticamente (placeholder copiado do mês anterior)"
+            git push
+          fi

@@ -90,13 +90,53 @@ if not deals_p72.empty:
 if not previsao.empty:
     previsao = previsao[~previsao['deal_id'].isin(config.PREVISAO_EXCLUIDOS)]
 
+def _criar_metas_mes_atual():
+    """Gera metas_AAAA_MM.json do mês corrente copiando o mês anterior — mesmo
+    padrão que vinha sendo feito manualmente todo mês desde julho/2026
+    (meta_contratos/meta_leads idênticos, só ajustados quando o time passa o
+    número real). Antes disso faltar travava a automação logo no dia 1 (RuntimeError)
+    até alguém notar — aconteceu em dezembro/2026, ficou 7 dias parado. O arquivo
+    gerado aqui é commitado de volta pro repo num step separado do workflow
+    (ver .github/workflows/update.yml), não só usado nesta run.
+    """
+    _prev_month = 12 if config.MONTH_START.month == 1 else config.MONTH_START.month - 1
+    _prev_year = config.MONTH_START.year - 1 if config.MONTH_START.month == 1 else config.MONTH_START.year
+    _prev_file = os.path.join(WORKDIR, f'metas_{_prev_year}_{_prev_month:02d}.json')
+    if not os.path.exists(_prev_file):
+        raise RuntimeError(
+            f'Arquivo de meta "{config.METAS_FILE}" não existe, e o mês anterior '
+            f'("{os.path.basename(_prev_file)}") também não — não dá pra gerar '
+            f'automaticamente a partir de nada. Crie um dos dois manualmente.'
+        )
+    with open(_prev_file) as f:
+        anterior = json.load(f)
+    novo = {
+        'mes': config.MONTH_LABEL,
+        'periodo_inicio': config.MONTH_START.isoformat(),
+        'periodo_fim': config.MONTH_END.isoformat(),
+        'meta_contratos': anterior['meta_contratos'],
+        'meta_leads': anterior['meta_leads'],
+        'obs': (
+            'Meta do time (4 closers), contratos = negócios fechados como Ganho no mês, '
+            'responsável = um dos 4 closers, qualquer funil (transição para o funil STUDIO '
+            'FISCAL FRANQUIA). meta_leads = previsão de leads Studio Fiscal do mês. Valores '
+            f'copiados de {anterior["mes"]} (placeholder, gerado automaticamente na virada '
+            f'do mês) — ajustar quando o time passar os números reais de {config.MONTH_LABEL}.'
+        ),
+    }
+    path = os.path.join(WORKDIR, config.METAS_FILE)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(novo, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+    print(f'   AVISO: "{config.METAS_FILE}" não existia — gerado automaticamente a partir de "{os.path.basename(_prev_file)}".')
+    return novo
+
+
 if not os.path.exists(os.path.join(WORKDIR, config.METAS_FILE)):
-    raise RuntimeError(
-        f'Arquivo de meta "{config.METAS_FILE}" não existe — crie um novo com a meta de '
-        f'contratos do mês (copie um mês anterior como modelo).'
-    )
-with open(os.path.join(WORKDIR, config.METAS_FILE)) as f:
-    metas = json.load(f)
+    metas = _criar_metas_mes_atual()
+else:
+    with open(os.path.join(WORKDIR, config.METAS_FILE)) as f:
+        metas = json.load(f)
 
 _closer_nome_por_id = {c['id']: c['nome'] for c in config.CLOSERS}
 
@@ -973,6 +1013,64 @@ common = {
     'gerado_em': pd.Timestamp.now(tz=ZoneInfo('America/Sao_Paulo')).strftime('%Y-%m-%dT%H:%M'),
     'ritmo': ritmo,
 }
+
+
+# ============= PLACAR TREINAMENTO DE DEZEMBRO (27/11/2026) =============
+# Meta: cada closer traz 5 parceiros para o treinamento de dezembro em Porto
+# Alegre. Conta negócio (qualquer funil, dono = um dos closers) com a etiqueta
+# config.LABEL_TREINAMENTO_DEZ que não esteja Perdido. "Novos hoje" usa um
+# registro local de quando cada negócio apareceu com a etiqueta pela primeira
+# vez (o Pipedrive não guarda quando a etiqueta foi posta).
+def _placar_treinamento_dez():
+    hoje = pd.Timestamp.now(tz=ZoneInfo('America/Sao_Paulo')).strftime('%Y-%m-%d')
+    if hoje > config.TREINAMENTO_DEZ_ATIVO_ATE or 'label' not in deals.columns:
+        return None
+
+    def _tem(v):
+        if v is None or (isinstance(v, float) and pd.isna(v)):
+            return False
+        ids = [x.strip().split('.')[0] for x in str(v).split(',')]
+        return config.LABEL_TREINAMENTO_DEZ in ids
+
+    marcados = deals[deals['label'].apply(_tem) & (deals['status'] != 'lost') & deals['closer_id'].notna()]
+    vistos_path = os.path.join(DATA_DIR, 'treinamento_dez_vistos.json')
+    try:
+        with open(vistos_path, encoding='utf-8') as f:
+            vistos = json.load(f)
+    except Exception:
+        vistos = {}
+    for did in marcados['deal_id']:
+        vistos.setdefault(str(int(did)), hoje)
+    with open(vistos_path, 'w', encoding='utf-8') as f:
+        json.dump(vistos, f, ensure_ascii=False, indent=1)
+
+    meta = config.META_TREINAMENTO_DEZ_POR_CLOSER
+    linhas = []
+    for c in config.CLOSERS:
+        dc = marcados[marcados['closer_id'] == c['id']]
+        negocios = [{
+            'titulo': r['pessoa_nome'] if isinstance(r.get('pessoa_nome'), str) else r['titulo'],
+            'status': r['status'],
+            'desde': vistos.get(str(int(r['deal_id']))),
+        } for _, r in dc.iterrows()]
+        negocios.sort(key=lambda n: n['desde'] or '')
+        linhas.append({
+            'nome': c['nome'], 'foto': c.get('foto'),
+            'total': len(dc),
+            'ganhos': int((dc['status'] == 'won').sum()),
+            'novos_hoje': sum(1 for n in negocios if n['desde'] == hoje),
+            'negocios': negocios,
+        })
+    return {
+        'meta_por_closer': meta,
+        'meta_total': meta * len(config.CLOSERS),
+        'total': int(len(marcados)),
+        'hoje': hoje,
+        'closers': linhas,
+    }
+
+
+common['treinamento_dez'] = _placar_treinamento_dez()
 
 inbound_data = build_page(
     pipeline_ids=[config.PIPELINE_STUDIO_FISCAL_FRANQUIA],

@@ -27,6 +27,19 @@ def load(name):
     return pd.read_excel(path)
 
 
+def _normalizar_motivo_perda(motivo):
+    """Agrupa variação de texto livre (ex: "Sem retorno - última mensagem
+    26/11, sem resposta") sob o motivo oficial do dropdown do Pipedrive mais
+    parecido (ver config.MOTIVOS_PERDA_OFICIAIS) — só pra exibição no painel,
+    o dado em si no Pipedrive não muda."""
+    m = str(motivo).strip()
+    m_low = m.lower()
+    for oficial in config.MOTIVOS_PERDA_OFICIAIS:
+        if m_low == oficial.lower() or m_low.startswith(oficial.lower()):
+            return oficial
+    return m
+
+
 cc1_re = load('activities_cc1_realizada.xlsx')
 cc1_fut = load('activities_cc1_futura.xlsx')
 cc2_re = load('activities_cc2_realizada.xlsx')
@@ -758,7 +771,7 @@ def build_page(*, pipeline_ids, deals_p, stages_contrato_enviado, leads_mode, me
         dl['pela_qualificadora'] = ~dl['owner_id'].isin(config.CLOSER_IDS)
         perdidos['pela_qualificadora'] = int(dl['pela_qualificadora'].sum())
         perdidos['apos_repasse'] = perdidos['total'] - perdidos['pela_qualificadora']
-        dl['motivo'] = dl['lost_reason'].fillna('Não informado').replace('', 'Não informado')
+        dl['motivo'] = dl['lost_reason'].fillna('Não informado').replace('', 'Não informado').apply(_normalizar_motivo_perda)
         motivo_totais = Counter(dl['motivo']).most_common()
         motivo_qualificadora = Counter(dl[dl['pela_qualificadora']]['motivo'])
         motivo_expansao = Counter(dl[~dl['pela_qualificadora']]['motivo'])

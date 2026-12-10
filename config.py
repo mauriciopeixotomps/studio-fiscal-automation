@@ -240,6 +240,21 @@ TREINAMENTO_DEZ_ATIVO_ATE = '2026-12-18'  # treinamento de 14 a 18/12  # depois 
 # acrescenta o id aqui.
 TREINAMENTO_DEZ_SEM_META = {24560514}
 
+# ============= MOTIVOS DE PERDA (lista oficial do dropdown do Pipedrive) =============
+# Usada só pra normalizar no painel (achado 10/12/2026: alguém fechando negócio
+# perdido via API com texto livre em vez de escolher da lista — ex. "Sem retorno
+# - última mensagem 26/11, sem resposta" — em vez do "Sem Retorno" oficial,
+# inflando "Perdidos por motivo" com uma entrada nova por variação). O dado no
+# Pipedrive continua como está; só a agregação do painel agrupa pelo prefixo.
+MOTIVOS_PERDA_OFICIAIS = [
+    'Parceiro de franqueado', 'Ja é parceiro', 'Sem carteira e sem dinheiro',
+    'Curiosidade', 'Sem Carteira', 'Duplicidade', 'Teste',
+    'Mudança de Prioridades', 'Postergou decisão', 'Concorrência escolhida',
+    'Perfil Fake', 'Sem interesse', 'Sem dinheiro', 'Não esta pronto para comprar',
+    'Sem perfil', 'Sem Contato', 'Sem Retorno', 'Procurando emprego',
+    'Sem tempo', 'Buscando Parceria',
+]
+
 # ============= NEGÓCIOS EXCLUÍDOS =============
 # deal_id que aparece com um dos 4 closers como "owner" no Pipedrive, mas que o time
 # confirmou não ser fechamento real. Excluído de leads/contratos por closer e do

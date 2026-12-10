@@ -155,6 +155,7 @@ for _, r in df.iterrows():
     caixa_realizado = None
     deal_status = None
     won_time = None
+    lost_time = None
     probabilidade = None
     if deal_id:
         d = _fetch_deal(deal_id)
@@ -165,6 +166,11 @@ for _, r in df.iterrows():
                 venda_realizada = d.get('value')
                 caixa_realizado = d.get(config.CF_CAIXA)
                 won_time = _fix_dt(d.get('won_time'))
+            elif deal_status == 'lost':
+                # Usado pra tirar da tabela de Previsão do painel um Perdido de mês
+                # anterior (fica só o que fechou — Ganho ou Perdido — NESTE mês;
+                # pendente continua aparecendo igual) — pedido do usuário, 10/12/2026.
+                lost_time = _fix_dt(d.get('lost_time'))
     else:
         # Sem link válido do Pipedrive (célula tem nome/e-mail em vez da URL) —
         # usa o status preenchido manualmente na planilha como fallback. Sem
@@ -194,6 +200,7 @@ for _, r in df.iterrows():
         'venda_realizada': venda_realizada,
         'caixa_realizado': caixa_realizado,
         'won_time': won_time,
+        'lost_time': lost_time,
         # 'Modelo' na planilha é o NOME comercial do plano (TAX/Platinum/Corporate/GS
         # Partner/GS Black) — não indica se é o "Contrato Partner" de graça, então
         # classifica pelo produto de verdade vinculado no Pipedrive (mesma lógica dos

@@ -891,6 +891,22 @@ def build_page(*, pipeline_ids, deals_p, stages_contrato_enviado, leads_mode, me
         # negócio nem tem link válido) — pedido do time (10/09/2026).
         return r.get('deal_status') == 'lost' or 'perdid' in str(r.get('confianca') or '').lower()
 
+    def _prev_fora_do_mes(r):
+        # Ganho/Perdido de mês anterior não deveria continuar poluindo a tabela
+        # do mês atual (achado 10/12/2026: lead perdido em novembro ainda
+        # aparecendo na Previsão de dezembro) — só o que fechou (Ganho ou
+        # Perdido) NESTE mês fica visível; pendente/postergado continua
+        # aparecendo igual, não tem data de fechamento pra filtrar por.
+        if r.get('deal_status') == 'won':
+            d = pd.to_datetime(r.get('won_time'), errors='coerce')
+        elif _prev_perdido(r):
+            d = pd.to_datetime(r.get('lost_time'), errors='coerce')
+        else:
+            return False
+        return pd.isna(d) or not (config.MONTH_START <= d.date() <= config.MONTH_END)
+
+    previsao_funil = [r for r in previsao_funil if not _prev_fora_do_mes(r)]
+
     def _prev_ordem(r):
         # Três blocos, nessa ordem: Ganhos, depois Perdidos, depois o resto
         # (pipeline vivo) — dentro de cada bloco, por data de fechamento

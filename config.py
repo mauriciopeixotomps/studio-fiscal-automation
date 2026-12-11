@@ -89,6 +89,14 @@ AGENDADORES = [
     },
     # Jailson Ribas (id 27556903) entrou em 03/11/2026 no lugar de Leonardo
     # Soares, mas trabalhou só 1 dia e saiu do time — removido em 07/12/2026.
+    {
+        # Novo SDR, entrou 11/12/2026. Usuário do Pipedrive criado no mesmo dia,
+        # ainda sem foto (icon_url None) — cai no fallback de avatar genérico do
+        # painel, igual o João Pedro Severo quando entrou.
+        'id': 27613443,
+        'nome': 'Nicolas Fraga',
+        'email': 'nicolas.fraga@grupostudio.com.br',
+    },
 ]
 AGENDADOR_IDS = [a['id'] for a in AGENDADORES]
 

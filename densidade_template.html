@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Studio Fiscal — Densidade comercial</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #1f1f1f; --card: #2a2622; --card-hi: #35302a; --border: #47403a;
+    --text: #fdfdfd; --text-dim: #a49b8f; --accent: #d5ae77; --accent-dark: #927245;
+    --green: #22c55e; --orange: #f97316; --red: #ef4444; --purple: #a855f7; --yellow: #eab308; --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 24px; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 24px; }
+  .logo { height: 30px; width: auto; display: block; margin-bottom: 8px; }
+  h1 { font-size: 15px; margin: 0 0 4px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .subtitle { color: var(--text-dim); font-size: 14px; }
+  .page-nav-link { background: var(--card-hi); border: 1px solid var(--border); color: var(--accent); font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px; text-decoration: none; }
+  .page-nav-link:hover { border-color: var(--accent); }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .card h2 { font-size: 16px; margin: 0 0 6px; color: var(--text); }
+  .hint { color: var(--text-dim); font-weight: 400; font-size: 13px; margin: 0 0 16px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .rtab { background: var(--card-hi); border: 1px solid var(--border); color: var(--text-dim); font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer; }
+  .rtab.active { color: #1f1f1f; background: var(--accent); border-color: var(--accent); }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .kpi .lbl { color: var(--text-dim); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .kpi .val { font-size: 30px; font-weight: 700; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+  .kpi .sub { color: var(--text-dim); font-size: 12px; line-height: 1.4; }
+  .up { color: var(--green); } .down { color: var(--red); } .warn { color: var(--orange); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .chart-box { position: relative; height: 320px; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: 600; font-size: 12px; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+  .heat td.c { text-align: center; min-width: 36px; padding: 6px 4px; font-weight: 600; }
+  .heat tr.team td { font-weight: 700; color: var(--accent); }
+  .heat th.hoje { color: var(--accent); }
+  .sortable th { cursor: pointer; user-select: none; }
+  .sortable th:hover { color: var(--text); }
+  .sortable th.sorted { color: var(--accent); }
+  details { color: var(--text-dim); font-size: 13px; line-height: 1.6; }
+  details summary { cursor: pointer; color: var(--text); font-size: 15px; font-weight: 600; }
+  details ul { padding-left: 1.2em; }
+  details b { color: var(--text); }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { body { padding: 14px; } .card { padding: 14px; } .kpi-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <img src="__LOGO_DATA_URI__" alt="Studio Fiscal" class="logo">
+      <h1>Equipe de Vendas · Densidade comercial</h1>
+      <div class="subtitle" id="subtitle"></div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="page-nav-link" href="index.html">← Painel do mês</a>
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button class="rtab active" data-m="leads">Leads trabalhados</button>
+    <button class="rtab" data-m="toques">Toques efetivos</button>
+    <button class="rtab" data-m="avancos">Avanços de funil</button>
+    <button class="rtab" data-m="total_concluido">Tarefas concluídas</button>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="lbl">Leads trabalhados por dia</div><div class="val" id="k-leads">—</div><div class="sub"><span id="k-var">—</span> nos últimos 5 dias úteis contra os 5 anteriores</div></div>
+    <div class="kpi"><div class="lbl">Toques efetivos por dia</div><div class="val" id="k-toques">—</div><div class="sub">WhatsApp, ligação e follow-up, fora os encerrados em lote</div></div>
+    <div class="kpi"><div class="lbl">Avanços de funil</div><div class="val" id="k-av">—</div><div class="sub"><span id="k-avd">—</span> por dia útil: CC1, qualificação, FPQ, CC2, COF, CC3 e contrato</div></div>
+    <div class="kpi"><div class="lbl">Encerradas em lote</div><div class="val" id="k-lote">—</div><div class="sub">das tarefas concluídas; 10 ou mais fechadas no mesmo minuto</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Time dia a dia: <span id="t1">leads trabalhados</span></h2>
+    <p class="hint">Cada barra é um dia útil, dividida por pessoa. Passe o mouse numa barra para ver os números.</p>
+    <div class="legend" id="legend"></div>
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>Quanto cada um produziu por dia: <span id="t2">leads trabalhados</span></h2>
+    <p class="hint">A cor compara cada pessoa com o próprio ritmo: quanto mais forte, mais perto do melhor dia dela no período. Célula vazia é dia sem nada registrado.</p>
+    <div class="scroll" id="heat"></div>
+  </div>
+
+  <div class="card">
+    <h2>Resumo por pessoa</h2>
+    <p class="hint">Médias por dia útil em que a pessoa registrou alguma atividade. Clique no título de uma coluna para ordenar. SDR e closer têm funções diferentes: compare SDR com SDR e closer com closer.</p>
+    <div class="scroll"><table class="sortable" id="resumo"></table></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Como os números são calculados</summary>
+      <ul>
+        <li><b>Densidade comercial</b> é o quanto cada pessoa trabalhou a carteira em cada dia, pelo que ficou registrado no Pipedrive.</li>
+        <li><b>Leads trabalhados</b>: negócios diferentes que receberam um toque ou uma tarefa de cadência concluída naquele dia. É a medida principal, porque não cresce quando várias tarefas do mesmo lead são fechadas juntas.</li>
+        <li><b>Toques efetivos</b>: WhatsApp, ligação e follow-up concluídos. As tentativas de contato (1ª a 11ª) contam como cadência, à parte.</li>
+        <li><b>Avanços de funil</b>: CC1 agendada, qualificação realizada, CC1 realizada, FPQ enviada e recebida, CC2 agendada e realizada, COF enviada, CC3, CC4, contrato enviado e aguardando assinatura. No-show é contado à parte.</li>
+        <li><b>Encerradas em lote</b>: quando a mesma pessoa marca 10 ou mais tarefas como feitas no mesmo minuto. Isso é limpeza de agenda, não contato com o lead, então não entra em toques nem em leads trabalhados.</li>
+        <li>Últimos 30 dias, em horário de Brasília, pelo momento em que a atividade foi marcada como feita. Fins de semana e feriados nacionais ficam fora dos gráficos. O dia de hoje ainda está em andamento.</li>
+        <li>Entram os closers e SDRs do time Studio Fiscal cadastrados no painel. A página é refeita junto com o resto do painel.</li>
+      </ul>
+    </details>
+  </div>
+</div>
+
+<script>
+const D = __DATA_PLACEHOLDER__;
+const CORES = ['#d5ae77', '#38bdf8', '#22c55e', '#a855f7', '#f97316', '#eab308', '#ef4444', '#fdfdfd'];
+const NOMES = D.pessoas.map(p => p.nome);
+const LABEL = { leads: 'leads trabalhados', toques: 'toques efetivos', avancos: 'avanços de funil', total_concluido: 'tarefas concluídas' };
+const nf = v => (+v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const ddmm = s => s.slice(8, 10) + '/' + s.slice(5, 7);
+const wd = s => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(s + 'T12:00:00Z').getUTCDay()];
+const el = (tag, props, kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); (kids || []).forEach(k => e.append(k)); return e; };
+let metrica = 'leads';
+let ordem = { campo: 'leads_dia', desc: true };
+
+const fmtGer = D.gerado_em.slice(8, 10) + '/' + D.gerado_em.slice(5, 7) + ' ' + D.gerado_em.slice(11, 16);
+document.getElementById('subtitle').textContent = `${ddmm(D.periodo_inicio)} a ${ddmm(D.periodo_fim)} · últimos 30 dias · atualizado em ${fmtGer}`;
+
+const util = D.linhas.filter(r => r.dia_util);
+const DIAS = [...new Set(util.map(r => r.data))].sort();
+const HOJE = D.hoje;
+const V = new Map(util.map(r => [r.data + '|' + r.pessoa, r]));
+const val = (d, n, m) => { const r = V.get(d + '|' + n); return r ? (+r[m] || 0) : 0; };
+const somaDia = (d, m) => NOMES.reduce((a, n) => a + val(d, n, m), 0);
+const ativo = (d, n) => val(d, n, 'total_concluido') > 0;
+
+// ===== Indicadores do período (dias úteis com alguma atividade do time) =====
+(function kpis() {
+  const dias = DIAS.filter(d => NOMES.some(n => ativo(d, n)));
+  const tot = m => dias.reduce((a, d) => a + somaDia(d, m), 0);
+  const n = dias.length || 1;
+  document.getElementById('k-leads').textContent = nf(tot('leads') / n);
+  document.getElementById('k-toques').textContent = nf(tot('toques') / n);
+  document.getElementById('k-av').textContent = nf(tot('avancos'));
+  document.getElementById('k-avd').textContent = nf(tot('avancos') / n);
+  const tc = tot('total_concluido'), pl = tc ? Math.round(tot('lote') / tc * 100) : 0;
+  const kl = document.getElementById('k-lote'); kl.textContent = pl + '%'; if (pl >= 20) kl.classList.add('warn');
+  // variação: últimos 5 dias úteis fechados (sem hoje) contra os 5 anteriores
+  const fechados = dias.filter(d => d !== HOJE);
+  const ult = fechados.slice(-5), ant = fechados.slice(-10, -5);
+  const media = ds => ds.length ? ds.reduce((a, d) => a + somaDia(d, 'leads'), 0) / ds.length : 0;
+  const kv = document.getElementById('k-var');
+  if (ant.length) {
+    const v = Math.round((media(ult) - media(ant)) / (media(ant) || 1) * 100);
+    kv.textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+    kv.className = v > 0 ? 'up' : v < 0 ? 'down' : '';
+  }
+})();
+
+// ===== Legenda =====
+document.getElementById('legend').replaceChildren(...NOMES.map((n, i) => {
+  const p = D.pessoas[i];
+  return el('span', {}, [el('i', { style: `background:${CORES[i % CORES.length]}` }), `${n} (${p.papel})`]);
+}));
+
+// ===== Barras empilhadas =====
+let chart;
+function desenhaGrafico() {
+  if (typeof Chart === 'undefined') return;   // CDN fora do ar: o resto da página continua
+  const labels = DIAS.map(d => d === HOJE ? ddmm(d) + ' (hoje)' : ddmm(d));
+  const datasets = NOMES.map((n, i) => ({
+    label: n, data: DIAS.map(d => val(d, n, metrica)), backgroundColor: CORES[i % CORES.length],
+    borderColor: '#2a2622', borderWidth: { top: 1 }, borderRadius: 3, stack: 'time',
+  }));
+  if (chart) { chart.data.labels = labels; chart.data.datasets = datasets; chart.update(); return; }
+  chart = new Chart(document.getElementById('chart'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => { const d = DIAS[items[0].dataIndex]; return `${wd(d)}, ${ddmm(d)} · ${LABEL[metrica]}`; },
+            label: it => ` ${it.dataset.label}: ${nf(it.raw)}`,
+            footer: items => 'Time: ' + nf(items.reduce((a, it) => a + it.raw, 0)),
+          },
+        },
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#a49b8f', maxRotation: 0, autoSkip: true } },
+        y: { stacked: true, beginAtZero: true, grid: { color: '#3a342e' }, ticks: { color: '#a49b8f', precision: 0 } },
+      },
+    },
+  });
+}
+
+// ===== Mapa pessoa × dia =====
+function desenhaMapa() {
+  const t = el('table', { className: 'heat' });
+  const hr = t.createTHead().insertRow();
+  hr.append(el('th', { textContent: 'Pessoa' }));
+  DIAS.forEach(d => hr.append(el('th', { textContent: ddmm(d), title: wd(d), className: d === HOJE ? 'hoje' : '', style: 'text-align:center' })));
+  hr.append(el('th', { textContent: 'Total' }));
+  const tb = t.createTBody();
+  NOMES.forEach((n, i) => {
+    const tr = tb.insertRow();
+    tr.insertCell().textContent = n;
+    const mx = Math.max(1, ...DIAS.map(d => val(d, n, metrica)));
+    let tot = 0;
+    DIAS.forEach(d => {
+      const v = val(d, n, metrica); tot += v;
+      const c = tr.insertCell(); c.className = 'c';
+      c.textContent = v ? nf(v) : '';
+      c.title = `${n} · ${wd(d)} ${ddmm(d)}: ${nf(v)} ${LABEL[metrica]}`;
+      if (v) c.style.background = `color-mix(in srgb, ${CORES[i % CORES.length]} ${Math.round(10 + 55 * v / mx)}%, transparent)`;
+    });
+    tr.insertCell().textContent = nf(tot);
+  });
+  const tr = tb.insertRow(); tr.className = 'team';
+  tr.insertCell().textContent = 'Time';
+  let tot = 0;
+  DIAS.forEach(d => { const v = somaDia(d, metrica); tot += v; const c = tr.insertCell(); c.className = 'c'; c.textContent = nf(v); });
+  tr.insertCell().textContent = nf(tot);
+  document.getElementById('heat').replaceChildren(t);
+}
+
+// ===== Resumo por pessoa (ordenável) =====
+const COLS = [
+  ['pessoa', 'Pessoa'], ['papel', 'Papel'], ['dias_ativos', 'Dias ativos'], ['leads_dia', 'Leads/dia'], ['toques_dia', 'Toques/dia'],
+  ['avancos_dia', 'Avanços/dia'], ['cc1_agendada', 'CC1 agendadas'], ['cc1_realizada', 'CC1 realizadas'], ['fpq_recebida', 'FPQ recebidas'],
+  ['cc2_realizada', 'CC2 realizadas'], ['noshow', 'No-show'], ['pct_lote', '% em lote'],
+];
+const RESUMO = NOMES.map((n, i) => {
+  const dias = DIAS.filter(d => ativo(d, n));
+  const s = m => DIAS.reduce((a, d) => a + val(d, n, m), 0);
+  const med = m => dias.length ? Math.round(s(m) / dias.length * 10) / 10 : 0;
+  const tc = s('total_concluido');
+  return { pessoa: n, papel: D.pessoas[i].papel, dias_ativos: dias.length, leads_dia: med('leads'), toques_dia: med('toques'),
+    avancos_dia: med('avancos'), cc1_agendada: s('cc1_agendada'), cc1_realizada: s('cc1_realizada'), fpq_recebida: s('fpq_recebida'),
+    cc2_realizada: s('cc2_realizada'), noshow: s('noshow'), pct_lote: tc ? Math.round(s('lote') / tc * 100) : 0 };
+});
+function desenhaResumo() {
+  const t = document.getElementById('resumo');
+  t.replaceChildren();
+  const hr = t.createTHead().insertRow();
+  COLS.forEach(([k, lbl]) => {
+    const th = el('th', { textContent: lbl + (ordem.campo === k ? (ordem.desc ? ' ↓' : ' ↑') : '') });
+    if (ordem.campo === k) th.classList.add('sorted');
+    th.addEventListener('click', () => {
+      ordem = ordem.campo === k ? { campo: k, desc: !ordem.desc } : { campo: k, desc: !(k === 'pessoa' || k === 'papel') };
+      desenhaResumo();
+    });
+    hr.append(th);
+  });
+  const rows = [...RESUMO].sort((a, b) => {
+    const x = a[ordem.campo], y = b[ordem.campo];
+    const c = typeof x === 'string' ? x.localeCompare(y, 'pt-BR') : x - y;
+    return ordem.desc ? -c : c;
+  });
+  const tb = t.createTBody();
+  rows.forEach(r => {
+    const tr = tb.insertRow();
+    COLS.forEach(([k], i) => {
+      const c = tr.insertCell();
+      c.textContent = k === 'pct_lote' ? r[k] + '%' : (typeof r[k] === 'number' ? nf(r[k]) : r[k]);
+      if (i === 1) c.style.textAlign = 'left';
+      if (k === 'pct_lote' && r[k] >= 20) c.className = 'warn';
+    });
+  });
+}
+
+function trocaMetrica(m) {
+  metrica = m;
+  document.querySelectorAll('#tabs .rtab').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+  document.getElementById('t1').textContent = LABEL[m];
+  document.getElementById('t2').textContent = LABEL[m];
+  desenhaGrafico(); desenhaMapa();
+}
+document.querySelectorAll('#tabs .rtab').forEach(b => b.addEventListener('click', () => trocaMetrica(b.dataset.m)));
+trocaMetrica('leads');
+desenhaResumo();
+</script>
+</body>
+</html>

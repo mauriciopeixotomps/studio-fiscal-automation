@@ -28,6 +28,11 @@ GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-dashboard-bot@users.noreply.github.com}"
 echo "→ Build dashboard..."
 cd "$WORKDIR" && python3 build_dashboard.py
 
+# 1b) Página de densidade comercial (densidade.py). Falha aqui não trava o
+# deploy: o repo do painel continua com a última densidade.html publicada.
+echo "→ Densidade comercial..."
+(cd "$WORKDIR" && python3 densidade.py) || echo "✗ densidade.py falhou — mantém a página anterior"
+
 # 2) Cria o repo (se ainda não existir) e liga o GitHub Pages
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: token $TOKEN" \
     "https://api.github.com/repos/$OWNER/$REPO")
@@ -56,6 +61,8 @@ cp "$PUBLISH/rebarba.html" .
 # corrente a cada ciclo (fica "viva" até o mês virar) e nunca toca nas de meses
 # já passados, que ficam congeladas pra sempre no repo assim que o mês fecha.
 cp "$PUBLISH"/*-2026.html . 2>/dev/null || true
+# Densidade comercial (últimos 30 dias, refeita a cada ciclo por densidade.py)
+cp "$PUBLISH/densidade.html" . 2>/dev/null || true
 # Página estática (não gerada pelo build, não muda todo ciclo) — busca os meses
 # publicados sozinha via fetch() no navegador de quem estiver vendo.
 cp "$WORKDIR/personalizado.html" . 2>/dev/null || true

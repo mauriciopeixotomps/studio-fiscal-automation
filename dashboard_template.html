@@ -18,7 +18,7 @@
     --accent-dark: #927245;
     --green: #22c55e;
     --orange: #f97316;
-    --red: #ef4444;
+    --red: #f25a5a;
     --purple: #a855f7;
     --yellow: #eab308;
     --blue: #38bdf8;
@@ -39,20 +39,22 @@
   .page-nav-link {
     background: var(--card-hi); border: 1px solid var(--border); color: var(--accent);
     font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px; text-decoration: none;
+    transition: border-color .15s, background-color .15s;
   }
   #historico-select {
     background: var(--card-hi); border: 1px solid var(--border); color: var(--accent);
     font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer;
   }
-  .page-nav-link:hover { border-color: var(--accent); }
+  .page-nav-link:hover { border-color: var(--accent); background: var(--border); }
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 20px;
+    border-radius: 14px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -16px rgba(0,0,0,.55);
   }
-  .card h2 { font-size: 16px; margin: 0 0 16px; color: var(--text); }
+  .card h2 { font-size: 16px; font-weight: 700; margin: 0 0 16px; color: var(--text); letter-spacing: -.01em; }
   .card h2 .hint { color: var(--text-dim); font-weight: 400; font-size: 13px; }
   .card h2 .dia-badge { color: var(--accent); font-weight: 700; font-size: 12px; margin-left: 8px; }
   .card h2 .dia-badge:empty { display: none; }
@@ -239,8 +241,11 @@
 
   /* ===== Tabela previsão ===== */
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-  th { color: var(--text-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--text-dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  /* Zebra leve pra ajudar o olho a seguir a linha em tabelas densas (Previsão,
+     Relatório por closer) — pedido de UX, 10/12/2026. */
+  tbody tr:nth-child(even) td { background: rgba(255,255,255,.018); }
   tr:hover td { background: var(--card-hi); }
   .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; }
   .badge.won { background: rgba(34,197,94,.15); color: var(--green); }
@@ -288,12 +293,18 @@
     .card-row .card { min-width: 0; flex-basis: 100%; }
   }
 
-  /* ===== Exportar página (imagem / PDF) — 31/08/2026 ===== */
+  /* ===== Exportar página (imagem / PDF) — 31/08/2026 =====
+     Visualmente secundário (sem preenchimento) em relação aos links de
+     navegação (.page-nav-link/#historico-select) — mesma fileira de botões
+     tinha tudo com o mesmo peso visual (10/12/2026, pedido de UX: "contraste
+     pode ser melhorado"), dificultando notar o que é navegação do que é
+     utilitário. */
   .export-btn {
-    background: var(--card-hi); border: 1px solid var(--border); color: var(--accent);
+    background: transparent; border: 1px solid var(--border); color: var(--text-dim);
     font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: 999px; cursor: pointer;
+    transition: border-color .15s, color .15s;
   }
-  .export-btn:hover { border-color: var(--accent); }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); }
   .export-btn:disabled { opacity: .6; cursor: wait; }
   @media print {
     /* PDF pelo "Imprimir" do navegador.
@@ -442,7 +453,6 @@
       <div id="paginas-irmas-nav" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
       <select id="historico-select" style="display:none;"></select>
       <a class="page-nav-link" href="personalizado.html">📅 Período personalizado</a>
-      <a class="page-nav-link" href="densidade.html">Densidade comercial</a>
       <button class="export-btn" id="export-pdf-btn" title="Abre a caixa de impressão do navegador — escolha 'Salvar como PDF'">🖨 Exportar PDF</button>
       <button class="export-btn" id="export-image-btn" title="Baixa a página inteira como imagem PNG">📷 Exportar imagem</button>
     </div>
@@ -2111,7 +2121,11 @@ const _funisMulti = D.funis.length > 1;
       ? c.negocios.map(n => `• ${esc(n.titulo)}${n.status === 'won' ? ' ✓' : ''}${n.desde === T.hoje ? ' <b style="color:var(--accent)">novo</b>' : ''}`).join('<br>')
       : 'Nenhum parceiro confirmado ainda';
     const num = temMeta
-      ? `<span class="trein-num" style="color:${c.total >= T.meta_por_closer ? 'var(--green)' : (c.total ? 'var(--accent)' : 'var(--red)')}">${c.total}<span> / ${T.meta_por_closer}</span></span>`
+      // 0/5 não é "erro" (red) — é só quem ainda não começou; red reservado pra
+      // estado realmente negativo em outro lugar do painel (pedido de UX,
+      // 10/12/2026: cor vermelha demais deixava a leitura mais estressante
+      // sem motivo logo no início do mês/treinamento).
+      ? `<span class="trein-num" style="color:${c.total >= T.meta_por_closer ? 'var(--green)' : (c.total ? 'var(--accent)' : 'var(--text-dim)')}">${c.total}<span> / ${T.meta_por_closer}</span></span>`
       : `<span class="trein-num" style="color:var(--accent)">${c.total} <span style="font-size:11px;color:var(--text-dim)">bônus</span></span>`;
     return `<div class="trein-item">
       <div class="trein-head">

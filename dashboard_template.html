@@ -8,12 +8,18 @@
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
   :root {
-    --bg: #1f1f1f;
-    --card: #2a2622;
-    --card-hi: #35302a;
-    --border: #47403a;
+    /* Cinza neutro (sem puxar pro marrom) — antes card/card-hi/border/text-dim
+       tinham um viés amarronzado (R>G>B em todos) que, somado ao dourado da
+       marca, deixava o painel "sujo"/baço (pedido do usuário, 12/12/2026). O
+       dourado (--accent/--accent-dark) continua como está — é a identidade
+       visual da marca — só o CINZA de fundo/cards/texto-dim ficou neutro, pra
+       o dourado se destacar mais em vez de se misturar com o resto. */
+    --bg: #1c1c1c;
+    --card: #262626;
+    --card-hi: #303030;
+    --border: #444444;
     --text: #fdfdfd;
-    --text-dim: #a49b8f;
+    --text-dim: #a3a3a3;
     --accent: #d5ae77;
     --accent-dark: #927245;
     --green: #22c55e;
@@ -113,7 +119,7 @@
   .pace-legend { display: flex; gap: 14px; font-size: 11px; color: var(--text-dim); margin-bottom: 6px; flex-wrap: wrap; }
   .pace-legend span { display: inline-flex; align-items: center; gap: 5px; }
   .pace-legend .sw { width: 14px; height: 0; border-top: 2px solid; display: inline-block; }
-  .pace-legend .sw.dash { border-top-style: dashed; border-top-color: #a8a29b; }
+  .pace-legend .sw.dash { border-top-style: dashed; border-top-color: #a3a3a3; }
   .pace-legend b { color: var(--text); font-weight: 700; }
   .pace-legend .diff-tag { font-weight: 700; }
   .pace-legend .diff-tag.ahead { color: var(--green); }
@@ -909,7 +915,7 @@ function cumulativeFromDaily(daily) {
 
 // ===== Pace por indicador =====
 const PACE_COLORS = {
-  leads: '#a855f7', cc1: '#22c55e', fpq: '#eab308', cc2: '#3b82f6', cc3: '#ef4444',
+  leads: '#a855f7', cc1: '#22c55e', fpq: '#eab308', cc2: '#3b82f6', cc3: '#f25a5a',
   contrato_enviado: '#06b6d4', contratos: '#f97316',
 };
 const paceLabels = MONTH_DATES.map(iso => iso.slice(8, 10) + '/' + iso.slice(5, 7));
@@ -953,7 +959,7 @@ function drawCheckpointMarker(ctx, chartArea, scales, data, idx, isToday) {
   }
   if (ideal !== undefined && ideal !== null) {
     const y = scales.y.getPixelForValue(ideal);
-    ctx.fillStyle = '#a8a29b';
+    ctx.fillStyle = '#a3a3a3';
     ctx.beginPath();
     ctx.arc(x, y, 2.5, 0, Math.PI * 2);
     ctx.fill();
@@ -1725,7 +1731,7 @@ document.getElementById('pace-grid-' + sufixo).innerHTML = Object.keys(D.pace).m
     </div>
     <div class="pace-legend">
       <span><i class="sw" style="border-top-color:#3b82f6"></i>Leads gerados</span>
-      <span><i class="sw" style="border-top-color:#ef4444"></i>Leads perdidos</span>
+      <span><i class="sw" style="border-top-color:#f25a5a"></i>Leads perdidos</span>
       <span><i class="sw" style="border-top-color:#22c55e"></i>Reuniões realizadas</span>
     </div>
     <div class="pace-chart"><canvas id="pace-canvas-comparativo-${sufixo}"></canvas></div>
@@ -1741,7 +1747,7 @@ Object.keys(D.pace).forEach(key => {
     { label: 'Realizado', data: real, borderColor: color, backgroundColor: color + '33', tension: .3, pointRadius: 0, fill: true },
   ];
   if (p.meta) {
-    datasets.push({ label: 'Ideal', data: ideal, borderColor: '#a8a29b', borderDash: [5, 4], pointRadius: 0, tension: 0, fill: false });
+    datasets.push({ label: 'Ideal', data: ideal, borderColor: '#a3a3a3', borderDash: [5, 4], pointRadius: 0, tension: 0, fill: false });
   }
   paceCharts.push(new Chart(document.getElementById(`pace-canvas-${key}-${sufixo}`), {
     type: 'line',
@@ -1752,8 +1758,8 @@ Object.keys(D.pace).forEach(key => {
       layout: { padding: { top: 16, bottom: 4 } },
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: '#a8a29b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
-        y: { beginAtZero: true, ticks: { color: '#a8a29b', precision: 0, font: { size: 10 } }, grid: { color: '#3a342e' } },
+        x: { ticks: { color: '#a3a3a3', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: '#a3a3a3', precision: 0, font: { size: 10 } }, grid: { color: '#363636' } },
       }
     }
   }));
@@ -1778,7 +1784,7 @@ paceCharts.push(new Chart(document.getElementById('pace-canvas-comparativo-' + s
     labels: paceLabels,
     datasets: [
       { label: 'Leads gerados', data: cumulativeFromDaily(D.pace.leads.daily), borderColor: '#3b82f6', backgroundColor: '#3b82f633', tension: .3, pointRadius: 0, fill: true },
-      { label: 'Leads perdidos', data: cumulativeFromDaily(diarioDePerdidos()), borderColor: '#ef4444', backgroundColor: '#ef444433', tension: .3, pointRadius: 0, fill: true },
+      { label: 'Leads perdidos', data: cumulativeFromDaily(diarioDePerdidos()), borderColor: '#f25a5a', backgroundColor: '#f25a5a33', tension: .3, pointRadius: 0, fill: true },
       { label: 'Reuniões realizadas', data: cumulativeFromDaily(D.pace.cc1.daily), borderColor: '#22c55e', backgroundColor: '#22c55e33', tension: .3, pointRadius: 0, fill: true },
     ],
   },
@@ -1788,8 +1794,8 @@ paceCharts.push(new Chart(document.getElementById('pace-canvas-comparativo-' + s
     layout: { padding: { top: 16, bottom: 4 } },
     plugins: { legend: { display: false } },
     scales: {
-      x: { ticks: { color: '#a8a29b', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
-      y: { beginAtZero: true, ticks: { color: '#a8a29b', precision: 0, font: { size: 10 } }, grid: { color: '#3a342e' } },
+      x: { ticks: { color: '#a3a3a3', maxTicksLimit: 6, font: { size: 10 } }, grid: { display: false } },
+      y: { beginAtZero: true, ticks: { color: '#a3a3a3', precision: 0, font: { size: 10 } }, grid: { color: '#363636' } },
     }
   }
 }));

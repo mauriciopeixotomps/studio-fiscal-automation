@@ -782,14 +782,23 @@ def build_page(*, pipeline_ids, deals_p, stages_contrato_enviado, leads_mode, me
         # Lista negócio a negócio (data + motivo) — só o total do mês não dava pra
         # recortar um período customizado (página Período personalizado,
         # 12/09/2026: "todos os indicadores refletirem o período escolhido").
+        # 'criado_no_mes': lead ENTROU no mês corrente (add_time), não só foi
+        # marcado perdido nele — usado pelo gráfico "Leads x Perdidos x
+        # Reuniões realizadas" (13/12/2026: comparar com "Leads gerados" só
+        # faz sentido se "Leads perdidos" também for só quem nasceu no mês;
+        # senão uma faxina de backlog de lead antigo infla a linha sem motivo).
+        # O card "Perdidos" acima continua contando por lost_time, sem essa
+        # restrição — isso é só pro gráfico.
+        dl_add_time = pd.to_datetime(dl['add_time'], errors='coerce').dt.date
         perdidos['detalhe'] = [
             {
                 'data': r['lost_time'].isoformat() if pd.notna(r['lost_time']) else None,
                 'motivo': r['motivo'],
                 'pela_qualificadora': bool(r['pela_qualificadora']),
                 'closer_nome': None if pd.isna(r.get('closer_nome')) else r.get('closer_nome'),
+                'criado_no_mes': bool(pd.notna(add) and config.MONTH_START <= add <= config.MONTH_END),
             }
-            for _, r in dl.iterrows()
+            for (_, r), add in zip(dl.iterrows(), dl_add_time)
         ]
 
     # ============= RANKING CAMPANHAS / CRIATIVOS (por CC1 realizada) =============

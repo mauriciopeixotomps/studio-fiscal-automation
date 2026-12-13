@@ -1773,7 +1773,10 @@ Object.keys(D.pace).forEach(key => {
 function diarioDePerdidos() {
   const out = {};
   (D.perdidos.detalhe || []).forEach(r => {
-    if (!r.data) return;
+    // Só lead que NASCEU neste mês entra na linha do gráfico — senão uma
+    // faxina de backlog de lead antigo marcado perdido agora infla "Leads
+    // perdidos" sem bater com "Leads gerados" (pedido do usuário, 13/12/2026).
+    if (!r.data || !r.criado_no_mes) return;
     out[r.data] = (out[r.data] || 0) + 1;
   });
   return out;

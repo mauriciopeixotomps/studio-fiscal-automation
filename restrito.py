@@ -1,5 +1,5 @@
 """
-Dados restritos do painel (escada de OTE e parceiros), guardados só no Cloudflare.
+Dados restritos do painel (escada de OTE, parceiros e 1-1), guardados só no Cloudflare.
 
 Lê no Pipedrive os negócios ganhos em 2026 pelos closers e grava o resultado na
 área de dados fechada do site (Cloudflare KV, chave "ganhos"). Nada disso vai para
@@ -14,6 +14,7 @@ import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 import config
+import restrito_dias
 
 PD_TOKEN = os.environ.get('PIPEDRIVE_TOKEN')
 CF_TOKEN = os.environ.get('CF_KV_TOKEN')
@@ -79,19 +80,50 @@ def main():
         'pipeline_parceiros': config.PIPELINE_STUDIO_FISCAL_FRANQUIA,
         'ganhos': ganhos,
     }
-    url = (f'https://api.cloudflare.com/client/v4/accounts/{CF_CONTA}/storage/kv/namespaces/'
-           f'{CF_NS}/values/ganhos')
-    req = urllib.request.Request(url, data=json.dumps(dados, ensure_ascii=False).encode('utf-8'), method='PUT',
+    if not kv_put('ganhos', dados):
+        sys.exit(1)
+    print('Escada e parceiros gravados no Cloudflare.')
+    # 1-1: números por pessoa e dia (recalcula os últimos dias e mantém o resto)
+    try:
+        dias = restrito_dias.gera(PD_TOKEN, ganhos, kv_get('dias'))
+    except Exception as e:
+        print(f'1-1: não foi possível calcular agora ({type(e).__name__}).')
+        sys.exit(1)
+    if not kv_put('dias', dias):
+        sys.exit(1)
+    print('1-1 gravado no Cloudflare.')
+
+
+def _kv_url(chave):
+    return f'https://api.cloudflare.com/client/v4/accounts/{CF_CONTA}/storage/kv/namespaces/{CF_NS}/values/{chave}'
+
+
+def kv_get(chave):
+    req = urllib.request.Request(_kv_url(chave), headers={'Authorization': f'Bearer {CF_TOKEN}'})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        print(f'Dados restritos: o Cloudflare recusou a leitura de {chave} (HTTP {e.code}).')
+        return None
+    except Exception:
+        return None
+
+
+def kv_put(chave, valor):
+    req = urllib.request.Request(_kv_url(chave), data=json.dumps(valor, ensure_ascii=False).encode('utf-8'), method='PUT',
                                  headers={'Authorization': f'Bearer {CF_TOKEN}', 'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
             ok = json.loads(r.read()).get('success')
     except urllib.error.HTTPError as e:
-        print(f'Dados restritos: o Cloudflare recusou a gravação (HTTP {e.code}).')
-        sys.exit(1)
-    print('Dados restritos gravados no Cloudflare.' if ok else 'Dados restritos: o Cloudflare não confirmou a gravação.')
+        print(f'Dados restritos: o Cloudflare recusou a gravação de {chave} (HTTP {e.code}).')
+        return False
     if not ok:
-        sys.exit(1)
+        print(f'Dados restritos: o Cloudflare não confirmou a gravação de {chave}.')
+    return bool(ok)
 
 
 if __name__ == '__main__':

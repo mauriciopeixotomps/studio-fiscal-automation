@@ -39,6 +39,14 @@ jobs:
       - name: Build + deploy
         run: bash deploy.sh "Auto-update $(date '+%d/%m %H:%M UTC')"
 
+      - name: Dados restritos (escada e parceiros) direto no Cloudflare, fora do GitHub
+        run: python restrito.py
+        continue-on-error: true  # não trava o painel se o Cloudflare falhar
+        env:
+          CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+
       - name: Commita metas_AAAA_MM.json se o build_dashboard.py criou um novo (virada do mês)
         run: |
           if [ -n "$(git status --porcelain -- 'metas_*.json')" ]; then

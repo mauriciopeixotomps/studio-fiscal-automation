@@ -21,6 +21,8 @@ import restrito_dias
 PD_TOKEN = os.environ.get('PIPEDRIVE_TOKEN')
 SITE = 'https://dash-studio-fiscal.pages.dev/api/robo/'
 PUBLICO = 'dash-studio-fiscal-restrito'
+# O Cloudflare recusa (403) o agente padrão do urllib; um nome próprio passa.
+UA = 'studio-fiscal-automation/1.0 (+github actions)'
 DESDE = '2026-01-01'
 
 
@@ -106,11 +108,15 @@ def _erro(e, acao, chave):
     if e.code == 503:
         print('Dados restritos: a área de dados ainda não foi ligada ao site no Cloudflare.')
     else:
-        print(f'Dados restritos: o site recusou a {acao} de {chave} (HTTP {e.code}).')
+        try:
+            corpo = e.read()[:80].decode('utf-8', 'replace').replace('\n', ' ')
+        except Exception:
+            corpo = ''
+        print(f'Dados restritos: o site recusou a {acao} de {chave} (HTTP {e.code}). {corpo}')
 
 
 def kv_get(chave):
-    req = urllib.request.Request(SITE + 'ler?chave=' + chave, headers={'Authorization': 'Bearer ' + _oidc()})
+    req = urllib.request.Request(SITE + 'ler?chave=' + chave, headers={'Authorization': 'Bearer ' + _oidc(), 'User-Agent': UA})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             return json.loads(r.read())
@@ -124,7 +130,7 @@ def kv_get(chave):
 def kv_put(chave, valor):
     corpo = json.dumps({'chave': chave, 'valor': valor}, ensure_ascii=False).encode('utf-8')
     req = urllib.request.Request(SITE + 'gravar', data=corpo, method='POST',
-                                 headers={'Authorization': 'Bearer ' + _oidc(), 'Content-Type': 'application/json'})
+                                 headers={'Authorization': 'Bearer ' + _oidc(), 'Content-Type': 'application/json', 'User-Agent': UA})
     try:
         with urllib.request.urlopen(req, timeout=120) as r:
             ok = json.loads(r.read()).get('ok')

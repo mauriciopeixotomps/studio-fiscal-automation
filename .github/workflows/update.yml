@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write   # token OIDC do GitHub para restrito.py gravar na área restrita do site, sem senha guardada
 
 jobs:
   update:
@@ -41,11 +42,7 @@ jobs:
 
       - name: Dados restritos (escada e parceiros) direto no Cloudflare, fora do GitHub
         run: python restrito.py
-        continue-on-error: true  # não trava o painel se o Cloudflare falhar
-        env:
-          CF_KV_TOKEN: ${{ secrets.CF_KV_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+        continue-on-error: true  # não trava o painel se o site ou o Cloudflare falharem
 
       - name: Commita metas_AAAA_MM.json se o build_dashboard.py criou um novo (virada do mês)
         run: |

@@ -7,8 +7,10 @@ o GitHub: o repositório é público. A página equipe.html do painel só entreg
 dados depois de conferir a senha do Resumo executivo (functions/_middleware.js no
 Dash-studio-fiscal), e é ela que aplica as regras da escada, também guardadas só lá.
 
-Precisa dos secrets CF_KV_TOKEN, CF_ACCOUNT_ID e CF_KV_NAMESPACE_ID. Sem eles, sai
-sem fazer nada. Não imprime nenhum dado de negócio no log (o log do Actions é público).
+Grava pela porta do robô no próprio site (functions/api/robo no Dash-studio-fiscal), que
+confere o token OIDC que o GitHub emite para esta execução: nenhuma senha ou token fica
+guardado. Precisa de "permissions: id-token: write" no workflow. Não imprime nenhum dado de
+negócio no log (o log do Actions é público).
 """
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
@@ -17,9 +19,8 @@ import config
 import restrito_dias
 
 PD_TOKEN = os.environ.get('PIPEDRIVE_TOKEN')
-CF_TOKEN = os.environ.get('CF_KV_TOKEN')
-CF_CONTA = os.environ.get('CF_ACCOUNT_ID')
-CF_NS = os.environ.get('CF_KV_NAMESPACE_ID')
+SITE = 'https://dash-studio-fiscal.pages.dev/api/robo/'
+PUBLICO = 'dash-studio-fiscal-restrito'
 DESDE = '2026-01-01'
 
 
@@ -55,8 +56,8 @@ def dia_local(won_time):
 
 
 def main():
-    if not (PD_TOKEN and CF_TOKEN and CF_CONTA and CF_NS):
-        print('Dados restritos: secrets do Cloudflare ainda não configurados, nada a fazer.')
+    if not (PD_TOKEN and os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL')):
+        print('Dados restritos: sem token do Pipedrive ou sem permissão id-token, nada a fazer.')
         return
     ganhos = []
     for c in config.CLOSERS:
@@ -82,7 +83,7 @@ def main():
     }
     if not kv_put('ganhos', dados):
         sys.exit(1)
-    print('Escada e parceiros gravados no Cloudflare.')
+    print('Escada e parceiros gravados na área restrita.')
     # 1-1: números por pessoa e dia (recalcula os últimos dias e mantém o resto)
     try:
         dias = restrito_dias.gera(PD_TOKEN, ganhos, kv_get('dias'))
@@ -91,38 +92,48 @@ def main():
         sys.exit(1)
     if not kv_put('dias', dias):
         sys.exit(1)
-    print('1-1 gravado no Cloudflare.')
+    print('1-1 gravado na área restrita.')
 
 
-def _kv_url(chave):
-    return f'https://api.cloudflare.com/client/v4/accounts/{CF_CONTA}/storage/kv/namespaces/{CF_NS}/values/{chave}'
+def _oidc():
+    url = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&audience=' + PUBLICO
+    req = urllib.request.Request(url, headers={'Authorization': 'bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read())['value']
+
+
+def _erro(e, acao, chave):
+    if e.code == 503:
+        print('Dados restritos: a área de dados ainda não foi ligada ao site no Cloudflare.')
+    else:
+        print(f'Dados restritos: o site recusou a {acao} de {chave} (HTTP {e.code}).')
 
 
 def kv_get(chave):
-    req = urllib.request.Request(_kv_url(chave), headers={'Authorization': f'Bearer {CF_TOKEN}'})
+    req = urllib.request.Request(SITE + 'ler?chave=' + chave, headers={'Authorization': 'Bearer ' + _oidc()})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=120) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None
-        print(f'Dados restritos: o Cloudflare recusou a leitura de {chave} (HTTP {e.code}).')
+        _erro(e, 'leitura', chave)
         return None
     except Exception:
         return None
 
 
 def kv_put(chave, valor):
-    req = urllib.request.Request(_kv_url(chave), data=json.dumps(valor, ensure_ascii=False).encode('utf-8'), method='PUT',
-                                 headers={'Authorization': f'Bearer {CF_TOKEN}', 'Content-Type': 'application/json'})
+    corpo = json.dumps({'chave': chave, 'valor': valor}, ensure_ascii=False).encode('utf-8')
+    req = urllib.request.Request(SITE + 'gravar', data=corpo, method='POST',
+                                 headers={'Authorization': 'Bearer ' + _oidc(), 'Content-Type': 'application/json'})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            ok = json.loads(r.read()).get('success')
+        with urllib.request.urlopen(req, timeout=120) as r:
+            ok = json.loads(r.read()).get('ok')
     except urllib.error.HTTPError as e:
-        print(f'Dados restritos: o Cloudflare recusou a gravação de {chave} (HTTP {e.code}).')
+        _erro(e, 'gravação', chave)
         return False
-    if not ok:
-        print(f'Dados restritos: o Cloudflare não confirmou a gravação de {chave}.')
+    except Exception as e:
+        print(f'Dados restritos: não foi possível falar com o site ({type(e).__name__}).')
+        return False
     return bool(ok)
 
 

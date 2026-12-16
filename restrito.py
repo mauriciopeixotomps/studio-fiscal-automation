@@ -57,6 +57,13 @@ def dia_local(won_time):
     return datetime.fromtimestamp(t.timestamp() - 3 * 3600, tz=timezone.utc).strftime('%Y-%m-%d')
 
 
+def _num(v):
+    try:
+        return float(v or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def main():
     if not (PD_TOKEN and os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL')):
         print('Dados restritos: sem token do Pipedrive ou sem permissão id-token, nada a fazer.')
@@ -75,6 +82,7 @@ def main():
             ganhos.append({
                 'id': d['id'], 'titulo': d.get('title') or '', 'pessoa': d.get('person_name') or '',
                 'closer_id': c['id'], 'valor': float(d.get('value') or 0), 'ganho': dia,
+                'caixa': _num(d.get(config.CF_CAIXA)),
                 'pipeline_id': d.get('pipeline_id'), 'labels': labels,
             })
     dados = {

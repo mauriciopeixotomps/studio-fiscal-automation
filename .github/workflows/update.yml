@@ -5,6 +5,14 @@ on:
   # Actions — o agendamento nativo dele é "melhor esforço" e vinha atrasando
   # várias horas, especialmente com gatilhos frequentes (a cada 30 min).
   workflow_dispatch: {}
+  # Virada do mês: o cron externo só roda em dias úteis, das 8h às 20h (Brasília).
+  # Estes dois ciclos extras fecham o mês e já abrem o próximo de madrugada:
+  #  - 02:40 UTC do dia 1 = 23h40 do último dia (Brasília): último retrato do mês que fecha;
+  #  - 03:10 UTC do dia 1 = 00h10 do dia 1 (Brasília): primeira página do mês novo.
+  # O site no Cloudflare publica às 00h30 e 01h30 do dia 1 (Dash-studio-fiscal).
+  schedule:
+    - cron: '40 2 1 * *'
+    - cron: '10 3 1 * *'
 
 permissions:
   contents: write

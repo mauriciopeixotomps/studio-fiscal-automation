@@ -234,7 +234,7 @@ n_dias_uteis_total = sum(
     if (config.MONTH_START + timedelta(days=i)).weekday() < 5
 )
 n_dias_uteis_passados = sum(
-    1 for i in range((min(date.today(), config.MONTH_END) - config.MONTH_START).days + 1)
+    1 for i in range((min(config.TODAY, config.MONTH_END) - config.MONTH_START).days + 1)
     if (config.MONTH_START + timedelta(days=i)).weekday() < 5
 )
 ritmo = {

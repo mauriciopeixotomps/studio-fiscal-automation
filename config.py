@@ -1,5 +1,6 @@
 """Configuração do Dashboard Studio Fiscal — equipe de vendas (closers)."""
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import calendar
 import os
 
@@ -12,8 +13,12 @@ if _month_override:
     _override_year, _override_month = map(int, _month_override.split('-'))
     _today = date(_override_year, _override_month, 1)
 else:
-    _today = date.today()
+    # Data de hoje no horário de Brasília. O GitHub Actions roda em UTC: com date.today()
+    # o mês virava às 21h do último dia (00h UTC) e o mês que fechava perdia as últimas
+    # 3 horas. Assim dezembro congela com o ciclo das 23h30 e janeiro começa à meia-noite.
+    _today = datetime.now(ZoneInfo('America/Sao_Paulo')).date()
 MONTH_START = date(_today.year, _today.month, 1)
+TODAY = datetime.now(ZoneInfo('America/Sao_Paulo')).date()  # hoje de verdade (Brasília), mesmo com DASHBOARD_MONTH
 MONTH_END = date(_today.year, _today.month, calendar.monthrange(_today.year, _today.month)[1])
 MONTH_LABEL = {
     1: 'Janeiro', 2: 'Fevereiro', 3: 'Março', 4: 'Abril', 5: 'Maio', 6: 'Junho',
